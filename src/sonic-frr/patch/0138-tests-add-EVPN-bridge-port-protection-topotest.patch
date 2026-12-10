@@ -13,7 +13,7 @@ SONiC and skip failure injection when developer commands are absent.
 Co-authored-by: Cursor <cursoragent@cursor.com>
 Signed-off-by: Patrice Brissette <pbrisset@cisco.com>
 ---
- tests/topotests/bgp_evpn_mh_bpp/COVERAGE.md   |  389 +
+ tests/topotests/bgp_evpn_mh_bpp/COVERAGE.md   |  390 +
  .../topotests/bgp_evpn_mh_bpp/spine1/frr.conf |   50 +
  .../topotests/bgp_evpn_mh_bpp/spine2/frr.conf |   50 +
  .../bgp_evpn_mh_bpp/test_bgp_evpn_mh_bpp.py   | 6886 +++++++++++++++++
@@ -26,7 +26,7 @@ Signed-off-by: Patrice Brissette <pbrisset@cisco.com>
  .../result-intf-eth0-wd-all-tag-default.json  |    4 +
  .../result-intf-eth0-wd-all-tag.json          |    4 +
  .../result-intf-eth0-wd-all.json              |    3 +-
- 13 files changed, 7839 insertions(+), 1 deletion(-)
+ 13 files changed, 7840 insertions(+), 1 deletion(-)
  create mode 100644 tests/topotests/bgp_evpn_mh_bpp/COVERAGE.md
  create mode 100644 tests/topotests/bgp_evpn_mh_bpp/spine1/frr.conf
  create mode 100644 tests/topotests/bgp_evpn_mh_bpp/spine2/frr.conf
@@ -40,10 +40,10 @@ Signed-off-by: Patrice Brissette <pbrisset@cisco.com>
 
 diff --git a/tests/topotests/bgp_evpn_mh_bpp/COVERAGE.md b/tests/topotests/bgp_evpn_mh_bpp/COVERAGE.md
 new file mode 100644
-index 0000000000..8178795cc8
+index 0000000000..eea4b047b8
 --- /dev/null
 +++ b/tests/topotests/bgp_evpn_mh_bpp/COVERAGE.md
-@@ -0,0 +1,389 @@
+@@ -0,0 +1,390 @@
 +# EVPN Bridge-Port Protection Test Traceability
 +
 +## Purpose
@@ -122,7 +122,8 @@ index 0000000000..8178795cc8
 +- Marker-bounded, debug-gated diagnostics and failure-injected export-status
 +  visibility and replay recovery.
 +- Exact Group Member fields ordered by `nh_id`, and completed Binding
-+  dataplane flags with an empty split-horizon list.
++  dataplane flags with the ES's current split-horizon list (empty in the
++  routed-only fixture).
 +- Scale convergence without artificial shared bond MAC addresses. All scale
 +  convergence checks poll observable state; no fixed test delay is used.
 +
@@ -194,7 +195,7 @@ index 0000000000..8178795cc8
 +| OBJ-03 | A Group carries its ESI and complete Member records sorted by `nh_id`. | `test_bpp_dplane_emit` compares the exact ordered Group payload, including every Member ID, type, family, VTEP, and RMAC, against the Member table. `test_bpp_show_member` and `test_bpp_replay` exercise the same state through show and replay paths. | **Covered** | FPM encoding and SONiC DB/ASIC programming are external. |
 +| OBJ-04 | One Binding associates the ES bond with its Group and covers all protected VLANs. | `test_bpp_dplane_emit`, `test_bpp_fanout`, `test_bpp_l2vni_on_bd_binding`, `test_bpp_scale` | **Covered** | The all-VLAN scope is inferred from the single bond Binding because the Binding has no VLAN list. ASIC bridge-port programming is external. |
 +| OBJ-05 | IPv4 and IPv6 Members are distinct and include family, VTEP, type, and RMAC. | `test_bpp_ipv6_vtep`, `test_bpp_dual_family_same_peer`, `test_bpp_member_rmac`, `test_bpp_show_member` | **Covered** | FPM encoding and SONiC DB/ASIC programming are external. |
-+| OBJ-06 | A protection Binding carries the bond ifindex, type-8 backup Group, `non_df=false`, and an empty split-horizon list. | `test_bpp_dplane_emit` verifies the bond ifindex, ESI, type-8 Group reference, and the completed dplane context's zero flags and zero split-horizon-filter count. | **Covered** | FPM Binding encoding and ASIC programming are external. |
++| OBJ-06 | A protection Binding carries the bond ifindex and type-8 backup Group; its bridge-port update retains the ES's current DF and split-horizon attributes. | `test_bpp_dplane_emit` verifies the bond ifindex, ESI, type-8 Group reference, and the routed fixture's zero flags and filter count. The nonzero replay contract is checked by a local C harness. | **Partially covered** | FPM Binding encoding, nonzero ES replay in the FRR suite, and ASIC programming are external. |
 +| ID-01 | Member IDs have type 4, Group IDs have type 8, and both use the FPM channel only. | `test_bpp_id_disjoint`, `test_bpp_fpm_kernel_disjoint` | **Covered** | The external FPM consumer must use the same tags. |
 +| ID-02 | L3 protection IDs cannot alias L2 NH/NHG IDs or kernel nexthop IDs, including for the same VTEP and after churn. | `test_bpp_id_disjoint`, `test_bpp_id_disjoint_same_vtep`, `test_bpp_id_disjoint_churn`, `test_bpp_group_separate_from_l2_nhg`, `test_bpp_fpm_kernel_disjoint` | **Covered** | Mixed-version SONiC is outside FRR. |
 +| ID-03 | IDs remain stable for unchanged objects, Group updates, and RMAC updates while zebra is alive. | `test_bpp_ids_stable`, `test_bpp_peer_join_leave`, `test_bpp_rmac_change_export`, `test_bpp_replay` | **Covered** | IDs intentionally change after zebra restart. |
